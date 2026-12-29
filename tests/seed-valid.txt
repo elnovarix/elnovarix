@@ -1,0 +1,14 @@
+count|0|4F4B0A3332310A|@example
+letter|0|410A|@example
+squares|0|35350A|@example
+echo|0|4100420A|@example
+locals|18||:a 2 A 9 Z a z + ; :m 7 A @a a + ;
+overflow|0||:m 4294967295 1 + ;
+shift|1||:m 16777216 / / / ;
+memory|0|41|:m 65535 65 ! 131071 ? . 0 ? ;
+nested|0|5858|:m 2 A ( a | 2 B ( b | a b = [ 88 . ] b 1 - B ) a 1 - A ) 0 ;
+skip|0||:m 0 [ 88 . ] ( 0 | 89 . ) 0 ;
+return|27||:a 9 ; :b @a 2 * ; :m @b @a + ;
+limits|1||:m 4294967295 0 > 65535 255 & + 255 - ;
+tight|0|41|:m65.0;
+binary|0|00FF80|:m 0 . 255 . 128 . 0 ;

@@ -4,6 +4,136 @@
 
 The self-compiling .eln subset converges. The checked .el frontend uses the same backend. The full language, source-preserving typed IR, general runtime, native package tooling and production release remain open. Next implement a source-preserving expression tree for task 21, compare grouping and precedence with the current shunting-yard path, then preserve source spans through the verifier. Keep all existing conformance cases green. Add negative tests for IR joins and invalid memory operands before optimization.
 
+## Verification CLI handoff
+
+The latest local Windows run of `./elnovarix.ps1 verify --all --json` passed eight groups including 111 cases and matching stage hashes. `./tests/verify-contract.ps1` covered a missing check, a failed bootstrap and invalid options. Git Bash exercised the Bash wrapper with isolated test scripts and a simulated Linux host name. Native Linux verification of this change remains pending because local WSL virtualization is unavailable. The workflow now calls the same commands as contributors. No hosted run is implied.
+
+Next run `bash tests/verify-contract.sh` and `./elnovarix verify --all --json` on a native Linux x86-64 runner. Extend the task 20 token stream fixture to cover all reserved words and keyword prefixes, with tab and CRLF byte positions. Keep diagnostics for unavailable platforms distinct from test failures.
+
+### Task 20 direct lexer test
+
+A test entry point exposes 13 production tokens with their byte offsets, lines, columns and lengths before parsing. PowerShell and Git Bash matched the shared expected stream with Windows x64 binaries. Windows verification passed all eight local checks, including 111 cases and 11 IR rejections. The lexer probe runs separately from those counts. The production compiler and seed remain unchanged. No separate repository is needed. Native Linux remains pending.
+
+### Replay metadata in verification
+
+Successful conformance reports include the selected arithmetic seed and generated subset size. With seed 42, Windows x64 verification and Git Bash conformance using the same Windows binaries both reported 85 seed cases including eight generated, 26 frontend cases and 11 IR rejections. Both wrapper suites rejected invalid seed and subset data. The Bash wrapper used a simulated Linux host. Native Linux remains pending. These reporting changes belong in the existing CLI.
+
+### Arithmetic replay fixture
+
+Both generators compare all eight default rows with the same LF fixture before executing the selected seed. The fixture was calculated independently using modular powers for each draw and unbounded arithmetic with a final mask. Both drivers rejected a changed operand in a disposable copy even with seed 42 selected. PowerShell ran eight generated cases for seed 42 and Git Bash ran all 22 successful programs with Windows binaries. The full default Windows x64 check passed 111 cases and 11 IR rejections. Native Linux remains pending. The fixture belongs with the compiler tests.
+
+### Task 72 arithmetic generation
+
+The earlier randomized corpus was frozen. Both drivers now add eight generated programs per run using the same Park-Miller sequence. Windows x64 passed 85 seed cases, 26 frontend cases and 11 IR rejections. PowerShell and Git Bash exercised seeds 1729 and 999999999 with Windows binaries and rejected 001. The Bash successful-program suite passed 22 cases across stages 0 through 3 for each valid seed. No Linux binaries ran. The generator stays with the compiler conformance tests.
+
+### Bash benchmark diagnostics
+
+The Git Bash regression reproduced acceptance of frontend diagnostics before the fix. Synthetic frontend and stage 3 warnings now stop a trial before execution, preserve stderr and produce no measurement. A compiler failure retained exit 7. Stable output, changed images and incorrect program output also passed their contract tests. These Windows-hosted shell tests provide no native Linux timings. The harness stays with the compiler.
+
+### Bash benchmark measurements
+
+Git Bash on Windows passed the synthetic benchmark and wrapper contracts. Both output formats preserved five ordered compile and run samples in microseconds. The wrapper rejected incorrect units, incomplete or empty results, changing image digests and a failed process with plausible output. On the actual Git Bash host, verification returned 1 and omitted blocked benchmark measurements. No native Linux timings were collected. The report stays in the existing CLI.
+
+### PowerShell benchmark measurements
+
+Windows x64 passed eight local groups, 103 cases and 11 IR rejections. Five digits trials produced one 33,280-byte image digest matching the saved executable. The JSON arrays preserve numeric milliseconds even on a decimal-comma host. Wrapper tests rejected a missing trial and the wrong timing units. This reporting change stays with the CLI. No other platform or external integration was exercised.
+
+### PowerShell README verification
+
+The standalone PowerShell README test now verifies IR, checks exit codes and diagnostics throughout the pipeline and compares exact output bytes. A temporary harness rejected 12 simulated failures covering diagnostics, status codes, unexpected bytes and missing or unclosed examples. Windows x64 passed all eight local checks with 77 seed cases, 26 frontend cases and 11 IR rejections. Neither external integration ran. This compiler test requires no separate repository. Linux remains untested locally.
+
+### README execution in Bash
+
+The README and demo package tests share a checked-program runner that verifies IR and executable layout before execution and compares raw output. Git Bash ran the full conformance suite with Windows x64 binaries. The README example passed separately from the 77 seed, 26 frontend and 11 rejected IR cases. An isolated CRLF copy passed and missing, unclosed and wrong-output examples failed as expected. The demo package also passed. Native Linux remains untested. These checks belong with the compiler.
+
+### Bash conformance counts
+
+Git Bash ran `bash tests/linux.sh --skip-build bin .exe` against Windows x64 binaries. All four stages passed, with 77 seed cases, 26 frontend cases and 11 separate IR rejections. These totals match PowerShell. The isolated wrapper suite simulated Linux and checked text and JSON output, malformed summaries, zero counts and a failing process that printed plausible counts. No native Linux execution was available. This change stays with the compiler tests and CLI.
+
+### PowerShell conformance counts
+
+Windows x64 passed all eight local checks. The new JSON counts matched 77 seed and 26 frontend entries in the completed results and 11 separate IR rejections. Wrapper tests confirmed that a failing suite and a zero rejection count both fail verification without exposing counts, even with an older results file present. This is a local CLI change. No other platform was exercised.
+
+### PowerShell bootstrap digests
+
+PowerShell now emits the same four SHA-256 fields as Bash. Windows x64 passed eight local groups, 103 cases and 11 invalid IR rejections. The seed matched the checked-in digest and all reported stage hashes matched their executable files. The isolated Windows wrapper suite covered text and JSON, missing and divergent stage outputs, a failed build with stale files and a blocked environment. No Linux binaries ran in this change. Digest reporting belongs in the existing CLI.
+
+### Bash bootstrap digests
+
+Git Bash on Windows passed the wrapper suite with synthetic seed and stage files under a simulated Linux host label. It checked the text and JSON digests, rejected a divergent stage and withheld stale hashes after a failed build. A separate run on the actual Git Bash host returned 1 with blocked bootstrap and no digest object. Native Linux remains untested. This reporting change belongs with the CLI.
+
+### External integrations in local reports
+
+Both drivers now identify the editor and setup action repositories as skipped in text and JSON. Neither integration is contacted. Windows x64 passed all eight local checks with 103 cases and 11 invalid IR rejections. PowerShell and Git Bash wrapper tests covered successful verification and bootstrap failure with both integrations skipped. The Bash tests used a simulated Linux host. No new repository is needed.
+
+### PowerShell host diagnostics
+
+Both output formats now identify the OS, OS architecture, process architecture and PowerShell version separately from the Windows target. The wrapper regression also verified exit 1 and blocked bootstrap when pwsh was unavailable on the temporary test PATH. Windows x64 with an x64 PowerShell 7.7.0 process passed all eight groups, 103 cases and 11 invalid IR rejections. This CLI change needs no separate repository. No other platform was exercised in this run.
+
+### Bash host diagnostics
+
+The environment check now distinguishes a mismatched host from missing bootstrap tools. Text and JSON both identified Git Bash on Windows x64 and returned 1 with Linux bootstrap blocked. The isolated wrapper suite simulated Linux ARM64, macOS ARM64, FreeBSD amd64 and malformed host output. None of those simulations launched bootstrap or verified a native platform. The target stayed linux-x64. This belongs in the existing CLI.
+
+### Verification report parity
+
+Both wrapper suites now repeat a simulated bootstrap failure in text and JSON modes. They check exit 1 and every expected check name and status, including blocked dependents and the skipped Bash resolver. Windows x64 passed the eight-check PowerShell fixture. Git Bash passed the ten-check Bash fixture with a simulated Linux host name. These are CLI regression tests in the existing repository. They do not execute Linux binaries.
+
+### Windows package prerequisites
+
+The Windows wrapper now blocks the packages suite if integrity is missing or fails. The regression reproduced the missing-check bug before the fix. Both negative cases now return 1, leave the package execution marker absent and allow independent suites to pass. Windows x64 passed the wrapper tests and all eight verification groups, including 103 cases and 11 invalid IR rejections. This change stays in the CLI repository. No Linux run was performed for this Windows change.
+
+### Package line endings
+
+The Windows resolver and Bash demo assembler share an exact source fixture. Windows x64 package tests and the Git Bash wrapper suite checked LF and CRLF copies of the manifest, lock and both modules. The Bash execution test used Windows binaries. The wrapper simulated a Linux host for its status checks. Native Linux remains pending. The fixture stays with the compiler.
+
+### Demo package execution
+
+Bash verification now gates `packageExecution` on successful bootstrap and integrity. General resolution stays skipped on Linux. Git Bash ran `bash tests/package-execution.sh bin .exe` with native Windows x64 binaries and confirmed exact output. The wrapper tests simulated a Linux host and covered execution failure, invalid locks and blocked bootstrap. Native Linux remains untested. This fixture belongs in the compiler repository.
+
+### Independent image check
+
+Bash verification reports `imageContract` once, independently of native bootstrap. Git Bash on Windows passed documentation, package integrity and all six simulated layout cases in text and JSON modes. Both returned 1 as expected because native Linux execution was blocked. The isolated wrapper suite simulated Linux and confirmed that a missing seed digest blocks the check, a test failure sets overall failure and a failed bootstrap leaves the image check runnable. This change stays with the CLI.
+
+### Linux driver image validation
+
+The CLI now compares the image size and seed prefix before accepting compiler output. The standalone test command includes `bash tests/image-contract.sh`. On Windows, Git Bash verified the Linux seed digest, accepted two valid layouts and rejected truncated, oversized, bad-magic and last-prefix-byte mutations with status 2 and no build output. The fixture uses a shell stub for stage 3 and never executes ELF code. Native Linux remains pending. The contract belongs in this repository alongside the driver.
+
+### Successful seed programs
+
+Both drivers now share 14 programs including four examples and a binary output regression for bytes `00 FF 80`. The Windows x64 verification passed all eight groups and rejected 11 malformed IR cases. Git Bash ran `bash tests/seed-valid.sh bin .exe` against all four Windows stages and checked formatting, image identity, exit codes and exact output. This provides no native Linux execution evidence. These tests belong with the compiler.
+
+### Seed rejection diagnostics
+
+The Windows and Bash runners use tests/seed-errors.txt for 31 cases. The original 29 Windows rejection cases retain their indices. Cases 29 and 30 exercise CRLF positions and a missing terminator before LF. All four stages must return 1 and emit no image. Stage 0 reports the generic E001 message. Later stages must match the recorded coordinates exactly. Git Bash ran `bash tests/seed-errors.sh bin .exe` against Windows binaries and passed all 124 stage and input combinations. Windows JSON verification passed all eight groups and 102 cases, plus 11 invalid IR checks. Native ELF validation remains pending. These fixtures stay alongside the compiler.
+
+### Checked program execution and formatting
+
+Windows and Bash now read tests/front-valid.txt. Six inline programs and two example files require identical lowered code after formatting, idempotent text, matching native images from stages 0–3 on the same target, exact output and exit status. The new callorder case writes A then B and LF while computing a return value of 7. The Windows JSON run passed eight groups and 100 reported cases. Git Bash ran `bash tests/front-valid.sh bin .exe` against Windows executables and passed all eight programs. Native Linux execution remains unverified for this change. These tests belong in the compiler repository.
+
+### Shared frontend diagnostics
+
+The Windows and Bash runners consume tests/front-errors.txt. The Windows JSON run passed eight groups and 99 reported cases. Two existing checks for CRLF recovery and the eight-message cap are now individually counted and filterable as front-multi and front-noise. All eighteen rejection cases compare exact diagnostics. Git Bash ran `bash tests/front-errors.sh bin/front.exe` against the Windows frontend and matched every case. The updated Linux suite needs a native ELF run. No external repository or service is required for these fixtures.
+
+### Shared seed regression inputs
+
+The 16 rows in tests/seed-corpus.txt exactly match the former .NET Random(2048) sequence. Each row generates a masked multiplication and a binary rejection case. The latter wraps the decoded payload between ASCII `:m ` and byte FF. At this step the Windows report contained 97 cases. All eight groups passed in `./elnovarix.ps1 verify --all --json`. Git Bash ran `bash tests/seed-corpus.sh bin .exe` against all four Windows compilers. Both harnesses passed all 32 cases, including cross-stage image comparisons. The Bash harness is part of tests/linux.sh but still needs native ELF validation. The fixtures stay in the compiler repository.
+
+### Offline package integrity
+
+The separate `packageIntegrity` check validates the sample before bootstrapping. Windows uses the existing graph resolver. Linux checks only the fixed sample lock, leaving general package execution skipped. Git Bash on Windows checked the sample and ran the wrapper contract with simulated Linux host detection. It accepted CRLF normalization, rejected a changed module, a missing manifest digest and an unexpected path, and preserved the integrity result when bootstrap failed. The Windows wrapper contract and all eight native Windows verification groups passed locally, including 97 conformance cases and 11 IR rejections. No new repository is needed. Native Linux validation remains pending.
+
+### Benchmark parity
+
+The Windows native JSON verification passed all seven groups with 97 cases and 11 IR rejections. Five digits builds produced the same 33280-byte image. Both benchmark harnesses now reject hash changes across trials. Git Bash ran `bash tests/benchmark-contract.sh` with synthetic programs for a valid result, a changing image and incorrect output. The wrapper contract also covered missing, failed and blocked measurements using a simulated Linux host name. No native Linux measurements were collected. Run `bash tests/benchmark-contract.sh` and `./elnovarix verify --all` on Linux x86-64 with Bash 5 or newer. The harness belongs with the compiler and needs no separate repository.
+
+### Documentation parity
+
+Both verification drivers require UTF-8 Markdown, local link checks and all 79 ledger IDs in order. The Bash check uses iconv and can run without the native toolchain. Git Bash on Windows checked 19 documents. With a simulated Linux host name and isolated stub builds, the Bash contract suite rejected a missing link, invalid UTF-8 and a duplicate ledger ID. The Windows native JSON run passed seven groups including 97 conformance cases and eleven invalid IR cases. No Linux native execution or remote CI was performed for this change. Editor and setup integration remain separate checks and need no new repository.
+
+### Shared IR regression corpus
+
+Windows and Linux conformance now read the same eleven negative programs from `tests/invalid-ir.txt`. Both runners first require a silent success for a valid return, then require exit 1, empty stdout and exactly E201 followed by LF for every rejection. The Windows verification command passed all seven groups. Git Bash ran `bash tests/ir.sh bin/verify.exe` successfully against the Windows binary. This exercises the shell test logic only. Native ELF execution of the new suite is pending.
+
 ## Additional validation
 
 - **P**. Run `./tests/packages.ps1` after `./build.ps1`. The optional [offline package driver](specification/packages.md) checks visibility, dependency order, content integrity, cycles and invalid module names. A clean package executes with exact output. Hosting is currently PowerShell only.
@@ -53,7 +183,7 @@ Dependencies are the immediate prerequisites. Evidence codes refer to the comman
 | 17 | Compile and execute two complete programs. | 15,16 | Verified | Execute count and letter | C |
 | 18 | Verify invalid input handling and reproducible seed recovery. | 17 | Verified | Recover cleanly and reject malformed input | C |
 | 19 | Implement source spans and line mapping in Elnovarix. | 18 | Verified | Check CRLF byte positions and lengths | C |
-| 20 | Implement the full lexer with token tests. | 19 | Partial | Add direct token stream oracles for the full lexer | C |
+| 20 | Implement the full lexer with token tests. | 19 | Partial | Extend direct token checks to all keywords, boundaries and invalid inputs | C |
 | 21 | Implement syntax trees and precedence parsing. | 20 | Partial | Persist source-located expression trees | C |
 | 22 | Implement statements, blocks, and declarations. | 21 | Verified | Compile checked statement and scope fixtures | C |
 | 23 | Add parser recovery and negative fixtures. | 22 | Partial | Extend bounded recovery beyond put | C |

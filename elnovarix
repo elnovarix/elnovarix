@@ -4,10 +4,14 @@ set -euo pipefail
 root=$(cd -- "$(dirname -- "$0")" && pwd)
 bin="$root/bin/linux"
 usage() {
-  echo 'Use elnovarix check|run|format FILE, build FILE OUT, test or version' >&2
+  echo 'Use elnovarix check|run|format FILE, build FILE OUT, test, verify --all [--json] or version' >&2
   exit 2
 }
 case ${1:-} in
+  verify)
+    [[ $# == 2 || ( $# == 3 && $3 == --json ) ]] || usage
+    [[ $2 == --all ]] || usage
+    exec bash "$root/tools/verify-all.sh" "${@:3}";;
   test) exec bash "$root/tests/linux.sh";;
   version) echo 'Elnovarix seed 0.1-dev linux-x64'; exit 0;;
   check|run|format) [[ $# == 2 ]] || usage;;
@@ -30,7 +34,11 @@ case $2 in
   *) usage;;
 esac
 "$bin/stage3" < "$tmp/ir" > "$tmp/program"
-[[ $(wc -c < "$tmp/program") == 33280 ]] || exit 2
+if [[ $(wc -c < "$tmp/program") != 33280 ]] ||
+   ! cmp -s -n 5120 "$bin/elnovarixc" "$tmp/program"; then
+  echo 'Invalid compiler output size or seed prefix' >&2
+  exit 2
+fi
 case $1 in
   format) "$bin/$formatter" < "$tmp/input";;
   run) chmod +x "$tmp/program"; "$tmp/program";;

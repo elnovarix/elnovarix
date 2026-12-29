@@ -1,0 +1,13 @@
+fn six() {
+  ret 6;
+}
+
+fn answer() {
+  ret six() * 7;
+}
+
+fn main() {
+  put answer();
+  put 10;
+  ret 0;
+}

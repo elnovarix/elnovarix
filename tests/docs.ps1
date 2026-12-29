@@ -12,4 +12,9 @@ foreach ($file in $files) {
 }
 $rows = @(Get-Content "$root/docs/status.md" | Where-Object { $_ -match '^\| [0-9]+ \|' })
 if ($rows.Count -ne 79) { throw 'Incomplete engineering ledger' }
+for ($i = 0; $i -lt $rows.Count; $i++) {
+    if ($rows[$i].Split('|')[1].Trim() -cne [string]($i+1)) {
+        throw "Expected work item $($i+1) in sequence"
+    }
+}
 Write-Host "Checked $($files.Count) documents and $($rows.Count) work items"

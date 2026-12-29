@@ -15,4 +15,12 @@ Run `./elnovarix.ps1 lock path/to/elnovarix.json` after reviewing intentional ed
 
 The resolver rejects file links, path components in module names and inputs above the size limit. Only build trusted packages. The PowerShell resolver uses lexical checks for visibility. Package-aware editor analysis and a native resolver remain future work.
 
+## Offline integrity in verification
+
+The `packageIntegrity` group runs independently of native compilation. Windows checks the sample with the PowerShell resolver. On Linux, `bash tests/package-integrity.sh` reconstructs the sample lock from the manifest, numbers.el and main.el in that order. It reads only fixed fixture paths, normalizes CRLF pairs and compares the entire lock, including its final newline. This checks fixture integrity without implementing a general Linux module resolver. Windows covers resolution and execution in the `packages` group. Bash leaves general resolution skipped and reports the fixed demo separately as `packageExecution`.
+
+The Windows package tests and Bash wrapper tests each convert temporary copies of all four files to LF and CRLF. Both must produce [the same assembled source](../../tests/package-unit.txt) byte for byte, including the separator and final newline. Run `bash tests/package-integrity.sh --emit-unit` to inspect the assembled demo after lock verification. Review the expected source alongside any intentional fixture changes.
+
+After a successful Linux build, run `bash tests/package-execution.sh`. The test snapshots the four fixture files, rechecks their integrity and joins numbers.el and main.el with one extra LF. It runs the frontend, verifies the IR, compiles with stage 3 and checks the executable layout before running it. Success requires exit zero, empty stderr and exactly the bytes `2A 0A` on stdout. Both drivers block package execution if bootstrap or fixture integrity did not pass. A missing integrity script is reported as blocked, while a digest mismatch is reported as failed. Independent suites still run when their own prerequisites pass.
+
 No registry is configured. A registry proposal must specify publisher identity, scoped authorization, signature verification, version immutability, revocation, transparency, rollback protection and recovery. No fallback from a missing local dependency to network downloads is allowed.

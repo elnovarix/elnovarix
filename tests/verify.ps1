@@ -1,37 +1,97 @@
-param([string]$Filter = '')
+param([string]$Filter = '', [switch]$SkipBuild, [switch]$SummaryJson)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
-& "$root/build.ps1"
+if (!$SkipBuild) {
+    if ($SummaryJson) { & "$root/build.ps1" 6>$null }
+    else { & "$root/build.ps1" }
+}
 . "$root/tools/process.ps1"
 $bin = "$root/bin"
 $stages = @('elnovarixc','stage1','stage2','stage3')
 $script:PrefixHash = Get-ElnHash ([IO.File]::ReadAllBytes("$bin/elnovarixc.exe")[0..5119])
 $encoding = [Text.Encoding]::ASCII
 $cases = [ordered]@{}
-$answers = @{count="OK`n321`n";letter="A`n";squares="55`n";echo="A`0B`n"}
-foreach ($file in Get-ChildItem "$root/examples" -Filter '*.eln') {
-    if (!$answers.ContainsKey($file.BaseName)) { throw "Missing oracle for $file" }
-    $cases[$file.BaseName] = @([IO.File]::ReadAllText($file.FullName),$answers[$file.BaseName],0)
+$examples = @{}
+foreach ($row in Get-Content -LiteralPath "$PSScriptRoot/seed-valid.txt" -Encoding ascii) {
+    $id,$exitCode,$hex,$source = $row.Split('|',4)
+    if ($id -cnotmatch '^[a-z]+$' -or $cases.Contains($id) -or !$source -or
+        $exitCode -cnotmatch '^(0|[1-9][0-9]?)$' -or $hex -cnotmatch '^([A-F0-9]{2})*$') {
+        throw "Invalid seed fixture $row"
+    }
+    if ($source -ceq '@example') {
+        $examples[$id] = $true
+        $source = [IO.File]::ReadAllText("$root/examples/$id.eln")
+    }
+    $cases[$id] = @($source,$hex,[int]$exitCode)
 }
-$cases['locals'] = @(':a 2 A 9 Z a z + ; :m 7 A @a a + ;','',18)
-$cases['overflow'] = @(':m 4294967295 1 + ;','',0)
-$cases['shift'] = @(':m 16777216 / / / ;','',1)
-$cases['memory'] = @(':m 65535 65 ! 131071 ? . 0 ? ;','A',0)
-$cases['nested'] = @(':m 2 A ( a | 2 B ( b | a b = [ 88 . ] b 1 - B ) a 1 - A ) 0 ;','XX',0)
-$cases['skip'] = @(':m 0 [ 88 . ] ( 0 | 89 . ) 0 ;','',0)
-$cases['return'] = @(':a 9 ; :b @a 2 * ; :m @b @a + ;','',27)
-$cases['limits'] = @(':m 4294967295 0 > 65535 255 & + 255 - ;','',1)
-$cases['tight'] = @(':m65.0;','A',0)
-$invalid = @('','0',':x 0 ;',':m ;',':m 1 2 ;',':m 0 ; :m 0 ;',':m 4294967296 ;',':m 99999999999 ;',':m @x ;',':m @m ;',':m @z ; :z 0 ;',':m 1 [ 1 ] 0 ;',':m 0 [ 0 ;',':m ( 1 ) 0 ;',':m ] 0 ;',':m ) 0 ;',':m 1 | 0 ;',':m + ;',':m Z 0 ;',':m 1',':m 0 # ;',':m @',':M 0 ;',':m 0 ; :',':m 1 [ 1 ) 0 ;',':m ( 1 | 1 | ) 0 ;',":m`0 0 ;",(':m '+('0 _ '*4700)+'0 ;'),(':m '+('('*4097)+'0 ;'))
-for ($i=0;$i -lt $invalid.Count;$i++) { $cases["invalid-$i"] = @($invalid[$i],$null,-1) }
-$rng = [Random]::new(2048)
-foreach ($i in 1..16) {
-    $left = $rng.Next(1,100)
-    $right = $rng.Next(1,100)
+if ($cases.psbase.Count -lt 14) { throw 'Incomplete successful seed corpus' }
+foreach ($file in Get-ChildItem "$root/examples" -Filter '*.eln') {
+    if (!$examples.ContainsKey($file.BaseName)) { throw "Missing oracle for $file" }
+}
+$seedErrors = @{}
+foreach ($row in Get-Content -LiteralPath "$PSScriptRoot/seed-errors.txt" -Encoding ascii) {
+    $id,$location,$source = $row.Split('|',3)
+    if ($id -cne [string]$seedErrors.Count -or !$source -or $location -cnotmatch '^[0-9]+:[0-9]+ @[0-9]+$') {
+        throw "Malformed seed rejection fixture $row"
+    }
+    $source = switch -CaseSensitive ($source) {
+        '@empty' { '' }
+        '@budget' { ':m '+('0 _ '*4700)+'0 ;' }
+        '@nesting' { ':m '+('('*4097)+'0 ;' }
+        default { $source.Replace('\0',"`0").Replace('\r',"`r").Replace('\n',"`n") }
+    }
+    $seedErrors["invalid-$id"] = "E001 $location`n"
+    $cases["invalid-$id"] = @($source,$null,-1)
+}
+if ($seedErrors.Count -lt 31) { throw 'Incomplete seed rejection corpus' }
+$corpus = @(Get-Content -LiteralPath "$PSScriptRoot/seed-corpus.txt" -Encoding ascii)
+if ($corpus.Count -ne 16) { throw 'Expected 16 seed corpus rows' }
+$i = 0
+foreach ($row in $corpus) {
+    $i++
+    if ($row -cnotmatch '^([1-9][0-9]?) ([1-9][0-9]?) ((?:[0-9A-F]{2}){1,99})$') {
+        throw "Malformed seed corpus row $i"
+    }
+    $left = [int]$Matches[1]
+    $right = [int]$Matches[2]
+    $garbage = [Convert]::FromHexString($Matches[3])
     $cases["arithmetic-$i"] = @(":m $left $right * 255 & ;",'',(($left*$right) -band 255))
-    $garbage = [byte[]]::new($rng.Next(1,100))
-    $rng.NextBytes($garbage)
     $cases["bytes-$i"] = @([byte[]](@(58,109,32)+$garbage+@(255)),$null,-1)
+}
+# Match the bounded arithmetic generator in seed-valid.sh. Only the low six
+# bits affect the result, so the oracle can reduce after each operation.
+$fuzzSeed = $env:ELN_FUZZ_SEED
+if ([string]::IsNullOrEmpty($fuzzSeed)) { $fuzzSeed = '1729' }
+if ($fuzzSeed -cnotmatch '^[1-9][0-9]{0,8}\z') { throw 'ELN_FUZZ_SEED must be 1..999999999' }
+function Get-ArithmeticRows([long]$Seed) {
+    [long]$state = $Seed
+    foreach ($index in 1..8) {
+        $source = ':m 0'
+        $value = 0
+        foreach ($step in 1..6) {
+            $state = ($state * 48271) % 2147483647
+            $operand = $state % 65536
+            $op = @('+','-','*','&')[($state -shr 16) -band 3]
+            $source += " $operand $op"
+            $value = switch ($op) {
+                '+' { ($value + $operand) -band 63 }
+                '-' { ($value - $operand) -band 63 }
+                '*' { ($value * $operand) -band 63 }
+                '&' { $value -band $operand }
+            }
+        }
+        "fuzz-$Seed-$index|$value||$source 63 & ;"
+    }
+}
+$generated = @(Get-ArithmeticRows 1729)
+$replay = $encoding.GetBytes(($generated -join "`n")+"`n")
+if (![Linq.Enumerable]::SequenceEqual($replay,[IO.File]::ReadAllBytes("$PSScriptRoot/seed-replay.txt"))) {
+    throw 'Arithmetic replay mismatch'
+}
+if ($fuzzSeed -ne '1729') { $generated = @(Get-ArithmeticRows $fuzzSeed) }
+foreach ($row in $generated) {
+    $id,$exitCode,$hex,$source = $row.Split('|',4)
+    $cases[$id] = @($source,$hex,[int]$exitCode)
 }
 $report = @()
 foreach ($name in $cases.Keys) {
@@ -45,6 +105,10 @@ foreach ($name in $cases.Keys) {
             if ($r.Code -ne 1 -or $r.Bytes.Length -or $r.Diagnostic -notmatch '^E001 ') {
                 throw "$stage accepted or crashed on $name ($($r.Code))"
             }
+            if ($seedErrors.ContainsKey($name)) {
+                $message = if ($stage -eq 'elnovarixc') { "E001 invalid seed source`n" } else { $seedErrors[$name] }
+                if ($r.Diagnostic -cne $message) { throw "$stage $name expected $message received $($r.Diagnostic)" }
+            }
             continue
         }
         if ($r.Code -or $r.Diagnostic) { throw "$stage $name $($r.Diagnostic)" }
@@ -55,7 +119,7 @@ foreach ($name in $cases.Keys) {
         $path = "$bin/test-$stage.exe"
         [IO.File]::WriteAllBytes($path,$r.Bytes)
         $run = Invoke-ElnBinary $path ($encoding.GetBytes("A`0B`n"))
-        if ($run.Code -ne $code -or $run.Diagnostic -or $encoding.GetString($run.Bytes) -cne $expected) {
+        if ($run.Code -ne $code -or $run.Diagnostic -or [Convert]::ToHexString($run.Bytes) -cne $expected) {
             throw "$stage $name returned $($run.Code), expected $code"
         }
     }
@@ -63,11 +127,13 @@ foreach ($name in $cases.Keys) {
         $once = Invoke-ElnBinary "$bin/format.exe" $src
         $twice = Invoke-ElnBinary "$bin/format.exe" $once.Bytes
         $again = Invoke-ElnBinary "$bin/stage3.exe" $once.Bytes
-        if ($once.Code -or $twice.Code -or (Get-ElnHash $once.Bytes) -ne (Get-ElnHash $twice.Bytes) -or
+        if ($once.Code -or $twice.Code -or $again.Code -or $once.Diagnostic -or $twice.Diagnostic -or $again.Diagnostic -or
+            (Get-ElnHash $once.Bytes) -ne (Get-ElnHash $twice.Bytes) -or
             (Get-ElnHash $again.Bytes) -ne $baseline) { throw "Formatting changed $name" }
     }
     $report += @{name=$name; stages=$stages; status='pass'}
 }
+$seedCount = $report.Count
 . "$PSScriptRoot/front.ps1"
 . "$PSScriptRoot/ir.ps1"
 if (!$report.Count) { throw 'No tests selected' }
@@ -79,4 +145,14 @@ foreach ($image in @($bad,[byte[]]@(77,90))) {
     if (!$failed) { throw 'Invalid PE envelope accepted' }
 }
 ConvertTo-Json -InputObject $report -Depth 4 | Set-Content "$bin/results.json"
-Write-Host "$($report.Count) cases passed across stages 0-3"
+if ($SummaryJson) {
+    [ordered]@{
+        seed = $seedCount
+        frontend = $report.Count - $seedCount
+        rejectedIR = $rejectedIRCount
+        fuzzSeed = [int]$fuzzSeed
+        generated = @($report | Where-Object { $_.name -like 'fuzz-*' }).Count
+    } | ConvertTo-Json -Compress
+} else {
+    Write-Host "$($report.Count) cases passed in the seed and frontend suites"
+}
