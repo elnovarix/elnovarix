@@ -6,9 +6,13 @@ The self-compiling .eln subset converges. The checked .el frontend uses the same
 
 ## Verification CLI handoff
 
-The latest local Windows run of `./elnovarix.ps1 verify --all --json` passed eight groups including 111 cases and matching stage hashes. `./tests/verify-contract.ps1` covered a missing check, a failed bootstrap and invalid options. Git Bash exercised the Bash wrapper with isolated test scripts and a simulated Linux host name. Native Linux verification of this change remains pending because local WSL virtualization is unavailable. The workflow now calls the same commands as contributors. No hosted run is implied.
+The latest local Windows run of `./elnovarix.ps1 verify --all --json` passed eight groups including 111 cases and matching stage hashes. `./tests/verify-contract.ps1` covered a missing check, a failed bootstrap and invalid options. Git Bash exercised the Bash wrapper with isolated test scripts and a simulated Linux host name. The [merged verification run](https://github.com/elnovarix/elnovarix/actions/runs/52595856315) passed on Windows and Ubuntu x86-64. Local WSL virtualization remains unavailable.
 
-Next run `bash tests/verify-contract.sh` and `./elnovarix verify --all --json` on a native Linux x86-64 runner. Extend the task 20 token stream fixture to cover all reserved words and keyword prefixes, with tab and CRLF byte positions. Keep diagnostics for unavailable platforms distinct from test failures.
+Next extend task 20 with direct lexer rejection tests for out-of-range integers, NUL and non-ASCII bytes. Check that failed lexing emits no successful token stream.
+
+### Task 20 keyword boundaries and line endings
+
+Both drivers now check 35 tokens each for LF and CRLF, including every keyword, main, digit suffixes, repeated names and tabs. PowerShell and Git Bash matched the two expected streams using Windows x64 binaries. The probe stays outside the fixture counts and requires no compiler or seed changes.
 
 ### Task 20 direct lexer test
 

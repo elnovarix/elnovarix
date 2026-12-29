@@ -12,8 +12,17 @@ $probe = Invoke-ElnBinary "$bin/stage3.exe" ([Text.Encoding]::ASCII.GetBytes($so
 if ($probe.Code -or $probe.Diagnostic) { throw "Lexer probe compilation failed $($probe.Diagnostic)" }
 Assert-ElnImage $probe.Bytes
 [IO.File]::WriteAllBytes("$bin/lexer-test.exe",$probe.Bytes)
-$result = Invoke-ElnBinary "$bin/lexer-test.exe" ([IO.File]::ReadAllBytes("$PSScriptRoot/lexer-input.txt"))
-$expected = [IO.File]::ReadAllText("$PSScriptRoot/lexer-expected.txt")
-if ($result.Code -or $result.Bytes.Length -or $result.Diagnostic -cne $expected) {
-    throw "Unexpected lexer stream (exit $($result.Code)) $($result.Diagnostic)"
+$inputText = [IO.File]::ReadAllText("$PSScriptRoot/lexer-input.txt")
+foreach ($ending in 'lf','crlf') {
+    $text = $inputText
+    $oracle = 'lexer-expected.txt'
+    if ($ending -eq 'crlf') {
+        $text = $text.Replace("`n","`r`n")
+        $oracle = 'lexer-crlf-expected.txt'
+    }
+    $result = Invoke-ElnBinary "$bin/lexer-test.exe" ([Text.Encoding]::ASCII.GetBytes($text))
+    $expected = [IO.File]::ReadAllText("$PSScriptRoot/$oracle")
+    if ($result.Code -or $result.Bytes.Length -or $result.Diagnostic -cne $expected) {
+        throw "Unexpected $ending lexer stream (exit $($result.Code)) $($result.Diagnostic)"
+    }
 }
