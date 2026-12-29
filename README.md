@@ -34,7 +34,7 @@ Read the [tutorial](docs/book/start.md), [language reference](docs/specification
 
 ## Linux x86-64
 
-Run `bash tests/linux.sh` to rebuild from the ELF seed and execute the cross-stage checks. For a checked program use the following commands after a successful build.
+Run `bash tests/linux.sh` to rebuild from the ELF seed and execute the cross-stage checks. Then try `./elnovarix run examples/answer.el`. The optional Bash driver also supports check, build, format, version and test. For a checked program use the following commands after a successful build.
 
 ```bash
 set -e

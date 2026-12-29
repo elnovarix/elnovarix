@@ -1,4 +1,4 @@
-name: Elnovarix Windows bootstrap
+name: Native bootstrap and conformance
 on:
   push:
   pull_request:

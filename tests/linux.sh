@@ -40,3 +40,14 @@ bin/linux/front < tests/bad.el > "$tmp/out" 2> "$tmp/err" || status=$?
 [[ $status == 1 && ! -s $tmp/out ]]
 grep -q E101 "$tmp/err"
 grep -q E103 "$tmp/err"
+
+./elnovarix check examples/answer.el
+./elnovarix build examples/answer.el "$tmp/answer"
+[[ $("$tmp/answer") == OK ]]
+[[ $(./elnovarix run examples/digits.el) == 321 ]]
+./elnovarix format examples/digits.el > "$tmp/formatted.el"
+./elnovarix format "$tmp/formatted.el" > "$tmp/repeated.el"
+cmp "$tmp/formatted.el" "$tmp/repeated.el"
+status=0
+./elnovarix build examples/answer.el "$tmp/answer" || status=$?
+[[ $status == 2 ]]

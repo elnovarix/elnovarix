@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Optional Linux driver. The compiler stages themselves run directly.
+set -euo pipefail
+root=$(cd -- "$(dirname -- "$0")" && pwd)
+bin="$root/bin/linux"
+usage() {
+  echo 'Use elnovarix check|run|format FILE, build FILE OUT, test or version' >&2
+  exit 2
+}
+case ${1:-} in
+  test) exec bash "$root/tests/linux.sh";;
+  version) echo 'Elnovarix seed 0.1-dev linux-x64'; exit 0;;
+  check|run|format) [[ $# == 2 ]] || usage;;
+  build) [[ $# == 3 ]] || usage;;
+  *) usage;;
+esac
+[[ -f $2 && -r $2 ]] || usage
+[[ -x $bin/stage3 ]] || { echo 'Run bash build.sh first' >&2; exit 2; }
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+cp -- "$2" "$tmp/input"
+case $2 in
+  *.el)
+    "$bin/front" < "$tmp/input" > "$tmp/ir"
+    "$bin/verify" < "$tmp/ir"
+    formatter=format-checked;;
+  *.eln)
+    cp "$tmp/input" "$tmp/ir"
+    formatter=format;;
+  *) usage;;
+esac
+"$bin/stage3" < "$tmp/ir" > "$tmp/program"
+[[ $(wc -c < "$tmp/program") == 33280 ]] || exit 2
+case $1 in
+  format) "$bin/$formatter" < "$tmp/input";;
+  run) chmod +x "$tmp/program"; "$tmp/program";;
+  build)
+    [[ ! -e $3 && ! -L $3 ]] || { echo 'Output already exists' >&2; exit 2; }
+    dest=$(mktemp -- "$(dirname -- "$3")/.elnovarix.XXXXXXXX")
+    trap 'rm -f -- "$dest"; rm -rf -- "$tmp"' EXIT
+    cat "$tmp/program" > "$dest"
+    chmod 700 -- "$dest"
+    ln -T -- "$dest" "$3";;
+esac
