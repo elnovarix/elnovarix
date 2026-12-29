@@ -2,7 +2,7 @@
 
 # Elnovarix
 
-An experimental language with a byte-auditable x86-64 bootstrap. The seed compiler compiles its own source. A second frontend adds lexical scope, checked mutation, conditions and infix expressions. Both emit through the same native Windows backend.
+An experimental language with a byte-auditable x86-64 bootstrap. The seed compiler compiles its own source. A second frontend adds lexical scope, checked mutation, conditions and infix expressions. The native backend emits Windows x64 PE and Linux x86-64 ELF executables.
 
 ```el
 fn main() {
@@ -32,8 +32,23 @@ The build command creates a new file and refuses to replace an existing one. The
 
 Read the [tutorial](docs/book/start.md), [language reference](docs/specification/0.1.md), [architecture](docs/internals/compiler.md), [project charter](docs/charter.md), [evidence and roadmap](docs/status.md) and [contribution guide](CONTRIBUTING.md). The language has no package system, general heap, networking or stable ABI. Only execute trusted source.
 
+## Linux x86-64
+
+Run `bash tests/linux.sh` to rebuild from the ELF seed and execute the cross-stage checks. For a checked program use the following commands after a successful build.
+
+```bash
+set -e
+bin/linux/front < examples/answer.el > bin/linux/answer.eln
+bin/linux/verify < bin/linux/answer.eln
+bin/linux/stage3 < bin/linux/answer.eln > bin/linux/answer
+chmod +x bin/linux/answer
+bin/linux/answer
+```
+
+Read the [ELF and syscall contract](docs/internals/linux.md). The PowerShell driver targets Windows.
+
 ## Ecosystem
 
-[Examples](https://github.com/elnovarix/examples) � [Editor](https://github.com/elnovarix/vscode-elnovarix) � [Design proposals](https://github.com/elnovarix/rfcs) � [GitHub Actions](https://github.com/elnovarix/setup-elnovarix)
+[Examples](https://github.com/elnovarix/examples) Â· [Editor](https://github.com/elnovarix/vscode-elnovarix) Â· [Design proposals](https://github.com/elnovarix/rfcs) Â· [GitHub Actions](https://github.com/elnovarix/setup-elnovarix)
 
 Original software is available under the [MIT license](LICENSE). The emblem and project identity are excluded from this grant.

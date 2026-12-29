@@ -29,3 +29,8 @@ $checked = Invoke-ElnBinary $compiler ([IO.File]::ReadAllBytes("$PSScriptRoot/to
 if ($checked.Code) { throw $checked.Diagnostic }
 Assert-ElnImage $checked.Bytes
 [IO.File]::WriteAllBytes("$bin/format-checked.exe",$checked.Bytes)
+
+$verifier = Invoke-ElnBinary $compiler ([IO.File]::ReadAllBytes("$PSScriptRoot/compiler/verify.eln"))
+if ($verifier.Code) { throw $verifier.Diagnostic }
+Assert-ElnImage $verifier.Bytes
+[IO.File]::WriteAllBytes("$bin/verify.exe",$verifier.Bytes)

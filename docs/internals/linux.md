@@ -1,0 +1,9 @@
+# Linux x86-64 bootstrap
+
+Use `bash build.sh` on Linux x86-64. The build decodes bootstrap/linux-x64/seed.hex with xxd, checks SHA-256 and compares all three compiled images with cmp. The shell and coreutils orchestrate file handling. The product needs no dynamic loader or C library. The optional author.py derives the Linux seed from the reviewed translator bytes and rewrites the adapter, image mapping and exit path. Recovery only needs the Linux listing. Inspect instructions.txt for each instruction.
+
+ELF64 little endian ET_EXEC starts at 0x400300. The 64-byte header is followed by three 56-byte program headers. The first maps the 33280-byte file at 0x400000 with read and execute access. The second reserves 1 MiB of zeroed writable storage at 0x410000. PT_GNU_STACK requests a non-executable stack. The image is fixed-base and has no relocation or dynamic sections. Unlike PE, file offsets equal offsets from the base. The code at 0x401400 is the translator or the entry jump.
+
+The kernel supplies the initial stack. Arguments and environment are ignored. Internal calls, stack frames, cells and template layout follow the [bootstrap contract](bootstrap.md). The adapters preserve the reader and writer pointers across syscall instructions. RAX selects read (0), write (1) or exit (60). RDI holds descriptor 0, 1 or 2, or the exit status. RSI points to the byte on the stack and RDX is 1. RCX and R11 are clobbered. Read failures map to EOF. A short write exits with 2 unless a signal terminates the process first. Only the low eight exit bits are visible to the shell.
+
+`bash tests/linux.sh` checks the six samples through four stages, error cases and compiler convergence. The [first hosted run](https://github.com/elnovarix/elnovarix/actions/runs/52432264832) produced `d60205fdaaed6ce0d2edcd4d9c948fd5d92ef2056aca4ef71f5df079e8cb6890` at stages 1–3. The Linux and Windows images have different headers and adapters. Do not compare their hashes to one another.

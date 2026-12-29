@@ -10,7 +10,7 @@ for stage in elnovarixc stage1 stage2 stage3; do
   cmp bin/linux/front "$tmp/frontend"
   for file in examples/*.el examples/*.eln; do
     case "$file" in
-      *.el) bin/linux/front < "$file" > "$tmp/ir";;
+      *.el) bin/linux/front < "$file" > "$tmp/ir"; bin/linux/verify < "$tmp/ir";;
       *.eln) cp "$file" "$tmp/ir";;
     esac
     "$cc" < "$tmp/ir" > "$tmp/program"

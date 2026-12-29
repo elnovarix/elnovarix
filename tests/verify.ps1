@@ -69,6 +69,7 @@ foreach ($name in $cases.Keys) {
     $report += @{name=$name; stages=$stages; status='pass'}
 }
 . "$PSScriptRoot/front.ps1"
+. "$PSScriptRoot/ir.ps1"
 if (!$report.Count) { throw 'No tests selected' }
 $bad = [IO.File]::ReadAllBytes("$bin/stage3.exe")
 $bad[0] = 0

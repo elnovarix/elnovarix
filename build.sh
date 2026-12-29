@@ -15,7 +15,7 @@ done
 cmp bin/linux/stage1 bin/linux/stage2
 cmp bin/linux/stage2 bin/linux/stage3
 sha256sum bin/linux/stage?
-for item in compiler/front tools/format tools/format-checked; do
+for item in compiler/front compiler/verify tools/format tools/format-checked; do
   "$compiler" < "$item.eln" > "bin/linux/${item##*/}"
   chmod +x "bin/linux/${item##*/}"
 done

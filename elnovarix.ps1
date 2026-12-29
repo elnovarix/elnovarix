@@ -14,7 +14,11 @@ try {
     $original = $src
     if ($isFront) {
         $result = Invoke-ElnBinary "$bin/front.exe" $src
-        if (!$result.Code) { $src = $result.Bytes }
+        if (!$result.Code) {
+            $src = $result.Bytes
+            $verification = Invoke-ElnBinary "$bin/verify.exe" $src
+            if ($verification.Code) { throw 'E201 Invalid typed stack or control flow in frontend output' }
+        }
     }
     if (!$isFront -or !$result.Code) { $result = Invoke-ElnBinary "$bin/stage3.exe" $src }
     if ($result.Code -eq 1) {

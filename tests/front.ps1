@@ -44,6 +44,8 @@ foreach ($name in @($good.Keys)+@($badSources.Keys)) {
         }
     } else {
         if ($r.Code) { throw "$name $($r.Diagnostic)" }
+        $verified = Invoke-ElnBinary "$bin/verify.exe" $r.Bytes
+        if ($verified.Code) { throw "IR failure $name $($encoding.GetString($r.Bytes))" }
         $once = Invoke-ElnBinary "$bin/format-checked.exe" ($encoding.GetBytes($case[0]))
         $twice = Invoke-ElnBinary "$bin/format-checked.exe" $once.Bytes
         $after = Invoke-ElnBinary "$bin/front.exe" $once.Bytes

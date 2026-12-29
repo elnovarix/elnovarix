@@ -4,7 +4,7 @@
 
 | Phase | Implementation and invariant |
 |---|---|
-| Input and lexing | l buffers bytes in cells 1000–9192. It interns identifiers by exact length and byte comparison. Tokens start at 10000 and carry kind, source cell, line, byte column and length |
+| Input and lexing | l buffers bytes in cells 1000â€“9192. It interns identifiers by exact length and byte comparison. Tokens start at 10000 and carry kind, source cell, line, byte column and length |
 | Cursor | t peeks, n consumes and e expects. Cell 1 never advances beyond the sentinel in cell 7 |
 | Expressions | x uses a shunting-yard operator stack at 26000 and type stack at 40000. o reduces a binary node. A successful expression leaves one type |
 | Binding | m maps identifiers to slots at 35000, type and mutability at 36000, earlier functions at 37000. Block exit unwinds local names through 38000 and 39000 |
@@ -12,6 +12,8 @@
 | Diagnostics | z reports the saved statement span. d prints unsigned decimal values. Cell 13 tracks recovered errors |
 | Native emission | seed.eln uses r for position-aware input, w for little-endian patching, d for decimal diagnostics and m for token classification, stack verification and byte selection |
 
-Seed emission uses cells 97–122 for functions, 1000–29159 for bytes and 30000–46383 for block records. p is the output cursor, d the live stack height and b the next block record. A relative target is the destination index minus the first index after its four-byte operand. Structured control eliminates arbitrary branch targets. Tests compare emitted bytes across stages and validate the PE envelope. This does not verify arbitrary executable bodies.
+Seed emission uses cells 97â€“122 for functions, 1000â€“29159 for bytes and 30000â€“46383 for block records. p is the output cursor, d the live stack height and b the next block record. A relative target is the destination index minus the first index after its four-byte operand. Structured control eliminates arbitrary branch targets. Tests compare emitted bytes across stages and validate the PE envelope. This does not verify arbitrary executable bodies.
 
-A persistent syntax tree, source-preserving typed IR and independent whole-program verifier remain open. The next IR must store source ranges and explicit u32 or bool results, assign each block a typed entry stack, require exact predecessor agreement, reject invalid slot and memory references, and require one u32 result on every function exit. Optimize only after a reference evaluator and differential tests exist.
+[verify.eln](../../compiler/verify.eln) reconstructs types from the restricted lowered stream before native emission. Cells 97–122 record defined functions, 200–225 hold declaring block depths, 300–325 hold local types, 1000–4000 hold operand types and 5000–5500 record structured control. A store infers an unbound slot or preserves an existing type. Exiting a block drops its slots. A comparison yields bool, arithmetic accepts words, and branch tests require bool. Each statement boundary must balance the stack. E201 rejects unsafe seed memory operations, mismatched types and invalid control flow, including unreachable bodies. Direct seed input is intentionally a separate low-level interface.
+
+A persistent syntax tree and source-preserving typed IR remain open. The next IR must store source ranges and explicit u32 or bool results, assign each block a typed entry stack, require exact predecessor agreement, reject invalid slot and memory references, and require one u32 result on every function exit. Optimize only after a reference evaluator and differential tests exist.
