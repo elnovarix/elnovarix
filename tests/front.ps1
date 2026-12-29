@@ -44,6 +44,12 @@ foreach ($name in @($good.Keys)+@($badSources.Keys)) {
         }
     } else {
         if ($r.Code) { throw "$name $($r.Diagnostic)" }
+        $once = Invoke-ElnBinary "$bin/format-checked.exe" ($encoding.GetBytes($case[0]))
+        $twice = Invoke-ElnBinary "$bin/format-checked.exe" $once.Bytes
+        $after = Invoke-ElnBinary "$bin/front.exe" $once.Bytes
+        if ($once.Code -or $twice.Code -or $after.Code -or
+            (Get-ElnHash $once.Bytes) -ne (Get-ElnHash $twice.Bytes) -or
+            (Get-ElnHash $after.Bytes) -ne (Get-ElnHash $r.Bytes)) { throw "Formatting changed $name" }
         foreach ($stage in $stages) {
             $native = Invoke-ElnBinary "$bin/$stage.exe" $r.Bytes
             Assert-ElnImage $native.Bytes

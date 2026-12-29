@@ -11,7 +11,7 @@ if ($Command -notin 'build','check','run','format' -or !$Source -or !(Test-Path 
 try {
     $src = [IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $Source).Path)
     $isFront = [IO.Path]::GetExtension($Source) -eq '.el'
-    if ($isFront -and $Command -eq 'format') { throw 'Formatting supports .eln files only' }
+    $original = $src
     if ($isFront) {
         $result = Invoke-ElnBinary "$bin/front.exe" $src
         if (!$result.Code) { $src = $result.Bytes }
@@ -52,7 +52,8 @@ try {
         exit $code
     }
     if ($Command -eq 'format') {
-        $r = Invoke-ElnBinary "$bin/format.exe" $src
+        $formatter = if ($isFront) { 'format-checked' } else { 'format' }
+        $r = Invoke-ElnBinary "$bin/$formatter.exe" $original
         if ($r.Code) { throw 'Formatter failed' }
         [Console]::OpenStandardOutput().Write($r.Bytes)
     }

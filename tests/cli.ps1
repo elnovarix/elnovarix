@@ -16,3 +16,6 @@ try {
 } finally {
     foreach ($path in @($dest,$err)) { if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path } }
 }
+
+# The final negative test intentionally returned 1.
+exit 0
