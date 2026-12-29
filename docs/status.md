@@ -8,7 +8,11 @@ The self-compiling .eln subset converges. The checked .el frontend uses the same
 
 The latest local Windows run of `./elnovarix.ps1 verify --all --json` passed eight groups including 111 cases and matching stage hashes. `./tests/verify-contract.ps1` covered a missing check, a failed bootstrap and invalid options. Git Bash exercised the Bash wrapper with isolated test scripts and a simulated Linux host name. The [merged verification run](https://github.com/elnovarix/elnovarix/actions/runs/52595856315) passed on Windows and Ubuntu x86-64. Local WSL virtualization remains unavailable.
 
-Next extend task 20 with direct lexer rejection tests for out-of-range integers, NUL and non-ASCII bytes. Check that failed lexing emits no successful token stream.
+Next exercise the task 20 lexer input limit with 8192 and 8193 bytes. Use padding to isolate input length from token count and check both drivers.
+
+### Task 20 lexer rejection boundaries
+
+PowerShell and Git Bash ran the production lexer probe with Windows x64 binaries. Both matched 36 tokens under LF and CRLF, including the maximum u32 decimal. Both rejected five binary fixtures covering decimal overflow, NUL and high bytes without partial tokens. The compiler and bootstrap are unchanged.
 
 ### Task 20 keyword boundaries and line endings
 

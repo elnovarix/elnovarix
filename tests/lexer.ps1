@@ -26,3 +26,18 @@ foreach ($ending in 'lf','crlf') {
         throw "Unexpected $ending lexer stream (exit $($result.Code)) $($result.Diagnostic)"
     }
 }
+
+# Invalid input after a valid prefix must not leak partial tokens.
+$seen = @{}
+foreach ($row in Get-Content -LiteralPath "$PSScriptRoot/lexer-invalid.txt" -Encoding ascii) {
+    if ($row -cnotmatch '^([a-z]+) ((?:[0-9A-F]{2})+)$' -or $seen.ContainsKey($Matches[1])) {
+        throw "Invalid lexer fixture $row"
+    }
+    $name = $Matches[1]
+    $seen[$name] = $true
+    $result = Invoke-ElnBinary "$bin/lexer-test.exe" ([Convert]::FromHexString($Matches[2]))
+    if ($result.Code -ne 1 -or $result.Bytes.Length -or $result.Diagnostic.Length) {
+        throw "Lexer must reject $name with exit 1 and empty streams"
+    }
+}
+if ($seen.Count -lt 5) { throw 'Incomplete lexer rejection corpus' }
