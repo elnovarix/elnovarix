@@ -14,12 +14,9 @@ jobs:
         with:
           persist-credentials: false
       - shell: pwsh
-        run: |
-          ./tests/docs.ps1
-          ./tests/verify.ps1
-          ./tests/cli.ps1
-          ./tests/packages.ps1
-          ./benchmarks/measure.ps1
+        run: ./tests/verify-contract.ps1
+      - shell: pwsh
+        run: ./elnovarix.ps1 verify --all
   linux:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -27,4 +24,6 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - run: bash tests/linux.sh
+      - run: bash tests/verify-contract.sh
+      - run: bash tests/benchmark-contract.sh
+      - run: ./elnovarix verify --all

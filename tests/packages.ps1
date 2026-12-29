@@ -14,6 +14,17 @@ function Assert-Rejection([string]$Reason) {
 }
 try {
     $first = Get-ElnPackage $file
+    $expected = [IO.File]::ReadAllBytes("$PSScriptRoot/package-unit.txt")
+    foreach ($ending in "`n","`r`n") {
+        foreach ($name in 'elnovarix.json','elnovarix.lock','numbers.el','main.el') {
+            $text = Read-ElnPackageText "$PSScriptRoot/package/$name"
+            [IO.File]::WriteAllText("$testDir/$name",$text.Replace("`n",$ending),[Text.Encoding]::ASCII)
+        }
+        [byte[]]$unit = Get-ElnPackage $file
+        if (![Linq.Enumerable]::SequenceEqual($expected,$unit)) {
+            throw "Unexpected package bytes with $($ending.Length)-byte line endings"
+        }
+    }
     $null = Get-ElnPackage $file -Update
     if ((Get-ElnHash $first) -ne (Get-ElnHash (Get-ElnPackage $file))) { throw 'Unstable resolution' }
     $value = & "$root/elnovarix.ps1" run $file

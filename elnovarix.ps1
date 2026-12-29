@@ -1,10 +1,23 @@
 param([string]$Command,[string]$Source,[string]$Output,[switch]$Json)
 $ErrorActionPreference = 'Stop'
 $bin = "$PSScriptRoot/bin"
+if ($Command -eq 'verify') {
+    # pwsh -File binds --json as a switch and leaves --all in $args.
+    if (!$Source -and !$Output -and $args.Count -eq 1 -and $args[0] -ceq '--all') {
+        $Source = '--all'
+        $args = @()
+    }
+    if ($Source -cne '--all' -or ($Output -and $Output -cne '--json') -or $args.Count) {
+        [Console]::Error.WriteLine('Use elnovarix verify --all [--json]')
+        exit 2
+    }
+    & "$PSScriptRoot/tools/verify-all.ps1" -Json:($Json -or $Output -ceq '--json')
+    exit $LASTEXITCODE
+}
 if ($Command -eq 'version') { 'Elnovarix seed 0.1-dev win-x64'; exit 0 }
 if ($Command -eq 'test') { & "$PSScriptRoot/tests/verify.ps1" -Filter $Source; exit 0 }
 if ($Command -notin 'build','check','run','format','lock' -or !$Source -or !(Test-Path -LiteralPath $Source -PathType Leaf)) {
-    [Console]::Error.WriteLine('Use elnovarix check|run|format FILE, build FILE OUT.exe, lock elnovarix.json, test [FILTER], or version')
+    [Console]::Error.WriteLine('Use elnovarix check|run|format FILE, build FILE OUT.exe, lock elnovarix.json, test [FILTER], verify --all [--json], or version')
     exit 2
 }
 . "$PSScriptRoot/tools/process.ps1"
