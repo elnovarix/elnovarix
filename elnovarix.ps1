@@ -1,0 +1,60 @@
+param([string]$Command,[string]$Source,[string]$Output,[switch]$Json)
+$ErrorActionPreference = 'Stop'
+$bin = "$PSScriptRoot/bin"
+if ($Command -eq 'version') { 'Elnovarix seed 0.1-dev win-x64'; exit 0 }
+if ($Command -eq 'test') { & "$PSScriptRoot/tests/verify.ps1" -Filter $Source; exit 0 }
+if ($Command -notin 'build','check','run','format' -or !$Source -or !(Test-Path -LiteralPath $Source -PathType Leaf)) {
+    [Console]::Error.WriteLine('Use elnovarix check|run|format FILE, build FILE OUT.exe, test [FILTER], or version')
+    exit 2
+}
+. "$PSScriptRoot/tools/process.ps1"
+try {
+    $src = [IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $Source).Path)
+    $isFront = [IO.Path]::GetExtension($Source) -eq '.el'
+    if ($isFront -and $Command -eq 'format') { throw 'Formatting supports .eln files only' }
+    if ($isFront) {
+        $result = Invoke-ElnBinary "$bin/front.exe" $src
+        if (!$result.Code) { $src = $result.Bytes }
+    }
+    if (!$isFront -or !$result.Code) { $result = Invoke-ElnBinary "$bin/stage3.exe" $src }
+    if ($result.Code -eq 1) {
+        $msg = $result.Diagnostic.Trim()
+        foreach ($line in $msg.Split([char]10)) {
+            $entry = $line.Trim()
+            if ($Json -and $entry -match '^(E[0-9]{3}) (\d+):(\d+) @(\d+)(?:\+(\d+))?$') {
+                $entry = @{
+                    id=$Matches[1]; severity='error'; line=[long]$Matches[2]; column=[long]$Matches[3]
+                    byte=[long]$Matches[4]; length=[long]$Matches[5]
+                    message=@{
+                        E001='Check tokens and stack balance'
+                        E101='Check syntax and source limits'
+                        E102='Check binding, mutation and declaration order'
+                        E103='Check operand and result types'
+                    }[$Matches[1]]
+                } | ConvertTo-Json -Compress
+            }
+            [Console]::Error.WriteLine($entry)
+        }
+        exit 1
+    }
+    if ($result.Code) { throw "Compiler failure $($result.Code)" }
+    $script:PrefixHash = Get-ElnHash ([IO.File]::ReadAllBytes("$bin/stage3.exe")[0..5119])
+    Assert-ElnImage $result.Bytes
+    if ($Command -eq 'build') {
+        if (!$Output -or [IO.Path]::GetExtension($Output) -ne '.exe') { throw 'Specify a new .exe path' }
+        $dest = [IO.File]::Open($ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Output),'CreateNew')
+        try { $dest.Write($result.Bytes) } finally { $dest.Dispose() }
+    }
+    if ($Command -eq 'run') {
+        $tmp = "$bin/$([guid]::NewGuid()).exe"
+        [IO.File]::WriteAllBytes($tmp,$result.Bytes)
+        try { & $tmp; $code = $LASTEXITCODE } finally { Remove-Item -LiteralPath $tmp }
+        exit $code
+    }
+    if ($Command -eq 'format') {
+        $r = Invoke-ElnBinary "$bin/format.exe" $src
+        if ($r.Code) { throw 'Formatter failed' }
+        [Console]::OpenStandardOutput().Write($r.Bytes)
+    }
+} catch { [Console]::Error.WriteLine($_.Exception.Message); exit 2 }
+exit 0

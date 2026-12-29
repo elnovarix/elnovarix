@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="510" viewBox="0 0 1000 510" role="img" aria-labelledby="title description">
+  <title id="title">Elnovarix proposed ecosystem</title>
+  <desc id="description">Language specification informs the compiler, runtime, standard library and tools, supported by bootstrap and verification.</desc>
+  <rect width="1000" height="510" rx="18" fill="#071C20"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="36" y="46" font-size="25" font-weight="bold" fill="#E8FFF7">ELNOVARIX ECOSYSTEM</text>
+    <text x="36" y="71" font-size="14" fill="#A4C8C2">Proposed responsibilities</text>
+    <rect x="335" y="94" width="330" height="62" rx="10" fill="#123E3D" stroke="#75EBD1" stroke-width="2"/>
+    <text x="500" y="120" text-anchor="middle" font-size="19" font-weight="bold" fill="#E8FFF7">Language specification</text>
+    <text x="500" y="142" text-anchor="middle" font-size="13" fill="#A4E8D7">Grammar · semantics · contracts</text>
+    <path d="M500 156 V184 H140 V210 M380 184 V210 M620 184 V210 M860 184 V210 M140 310 V347 H860 V310 M380 310 V347 M620 310 V347 M500 347 V382" fill="none" stroke="#628F8C" stroke-width="2"/>
+    <g fill="#103034" stroke="#FF8066" stroke-width="1.5">
+      <rect x="35" y="210" width="210" height="100" rx="10"/>
+      <rect x="275" y="210" width="210" height="100" rx="10"/>
+      <rect x="515" y="210" width="210" height="100" rx="10"/>
+      <rect x="755" y="210" width="210" height="100" rx="10"/>
+    </g>
+    <g fill="#E8FFF7" font-size="19" font-weight="bold" text-anchor="middle">
+      <text x="140" y="244">Compiler</text><text x="380" y="244">Runtime</text><text x="620" y="244">Library</text><text x="860" y="244">Tools</text>
+    </g>
+    <g fill="#A4C8C2" font-size="13" text-anchor="middle">
+      <text x="140" y="269">Analysis · IR</text><text x="140" y="288">Native code generation</text>
+      <text x="380" y="269">Memory · startup</text><text x="380" y="288">Platform interfaces</text>
+      <text x="620" y="269">Core · collections</text><text x="620" y="288">I/O · networking</text>
+      <text x="860" y="269">CLI · formatter</text><text x="860" y="288">Packages · editor</text>
+    </g>
+    <rect x="265" y="382" width="470" height="76" rx="10" fill="#123E3D" stroke="#75EBD1" stroke-width="2"/>
+    <text x="500" y="411" text-anchor="middle" font-size="19" font-weight="bold" fill="#E8FFF7">Engineering infrastructure</text>
+    <text x="500" y="435" text-anchor="middle" font-size="13" fill="#A4E8D7">Bootstrap · conformance · CI · releases</text>
+  </g>
+</svg>

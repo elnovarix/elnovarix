@@ -1,0 +1,5 @@
+# 0002 · Bounded storage
+
+Accepted for 0.1. Calls own fixed local slots, released in reverse call order. Blocks release bindings. Every slot starts at zero. Shared cells live for the process. Values copy by word. No address-taking, heap objects, cycles or ownership transfer. Wrapping indices intentionally alias cells, so compiler memory partitions require independent bounds review. Image access is confined to the seed. Operating system resources other than inherited handles are unavailable. The OS reclaims memory on process termination.
+
+For a file copy, unique handles with scoped cleanup could close on every recoverable exit. Reference counting would add increments on sharing and require a rule for cycles. A tracing collector could support cyclic server state but would leave file closure nondeterministic. Prefer owned resources and borrowed views for the next proposal. Require allocation failure tests, alias checks, deterministic cleanup and cancellation behavior before adding concurrency. No safety guarantee for arbitrary binaries.

@@ -1,0 +1,17 @@
+# Compiler map
+
+[front.eln](../../compiler/front.eln) reads the .el language and lowers it to the .eln grammar. The latter is also the input language of [seed.eln](../../compiler/seed.eln). No foreign source language or VM intervenes.
+
+| Phase | Implementation and invariant |
+|---|---|
+| Input and lexing | l buffers bytes in cells 1000–9192. It interns identifiers by exact length and byte comparison. Tokens start at 10000 and carry kind, source cell, line, byte column and length |
+| Cursor | t peeks, n consumes and e expects. Cell 1 never advances beyond the sentinel in cell 7 |
+| Expressions | x uses a shunting-yard operator stack at 26000 and type stack at 40000. o reduces a binary node. A successful expression leaves one type |
+| Binding | m maps identifiers to slots at 35000, type and mutability at 36000, earlier functions at 37000. Block exit unwinds local names through 38000 and 39000 |
+| Lowering | Values carry logical u32 or bool while reducing. Generated seed bytes begin at 48000. No output is released after a diagnostic. The textual stream erases the Boolean distinction |
+| Diagnostics | z reports the saved statement span. d prints unsigned decimal values. Cell 13 tracks recovered errors |
+| Native emission | seed.eln uses r for position-aware input, w for little-endian patching, d for decimal diagnostics and m for token classification, stack verification and byte selection |
+
+Seed emission uses cells 97–122 for functions, 1000–29159 for bytes and 30000–46383 for block records. p is the output cursor, d the live stack height and b the next block record. A relative target is the destination index minus the first index after its four-byte operand. Structured control eliminates arbitrary branch targets. Tests compare emitted bytes across stages and validate the PE envelope. This does not verify arbitrary executable bodies.
+
+A persistent syntax tree, source-preserving typed IR and independent whole-program verifier remain open. The next IR must store source ranges and explicit u32 or bool results, assign each block a typed entry stack, require exact predecessor agreement, reject invalid slot and memory references, and require one u32 result on every function exit. Optimize only after a reference evaluator and differential tests exist.

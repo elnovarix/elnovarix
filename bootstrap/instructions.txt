@@ -1,0 +1,518 @@
+
+# Process startup and exit
+0300 4883ec28               sub rsp, 0x28
+0304 bb00004200             mov ebx, 0x420000
+0309 be60114000             mov esi, 0x401160
+030e bf80114000             mov edi, 0x401180
+0313 41bca0114000           mov r12d, 0x4011a0
+0319 41bd4a114000           mov r13d, 0x40114a
+031f e8dc100000             call 0x402200
+0324 89c1                   mov ecx, eax
+exit:
+0326 ff1425e8104000         call qword ptr [0x4010e8]
+
+# Read result or EOF
+read:
+0330 ff1425d8104000         call qword ptr [0x4010d8]
+0337 0fb6442430             movzx eax, byte ptr [rsp + 0x30]
+033c 837c243801             cmp dword ptr [rsp + 0x38], 1
+0341 7405                   je 0x401148
+0343 b8ffffffff             mov eax, 0xffffffff
+0348 c9                     leave
+0349 c3                     ret
+
+# Restore immutable import names
+034a 3dd0020000             cmp eax, 0x2d0
+034f 720c                   jb 0x40115d
+0351 3df8020000             cmp eax, 0x2f8
+0356 7305                   jae 0x40115d
+0358 2da0000000             sub eax, 0xa0
+035d c3                     ret
+
+# Read byte
+0360 baf6ffffff             mov edx, 0xfffffff6
+0365 b900000000             mov ecx, 0
+036a e941000000             jmp 0x4011b0
+
+# Write result or I/O failure
+write:
+036f ff1425e0104000         call qword ptr [0x4010e0]
+0376 85c0                   test eax, eax
+0378 7402                   je 0x40117c
+037a c9                     leave
+037b c3                     ret
+037c b102                   mov cl, 2
+037e eba6                   jmp 0x401126
+
+# Write byte
+0380 baf5ffffff             mov edx, 0xfffffff5
+0385 b901000000             mov ecx, 1
+038a e921000000             jmp 0x4011b0
+
+# Diagnostic byte
+03a0 baf4ffffff             mov edx, 0xfffffff4
+03a5 b901000000             mov ecx, 1
+03aa e901000000             jmp 0x4011b0
+
+# Align stack, preserve byte, resolve stream handle
+io:
+03b0 55                     push rbp
+03b1 4889e5                 mov rbp, rsp
+03b4 4883e4f0               and rsp, 0xfffffffffffffff0
+03b8 4883ec40               sub rsp, 0x40
+03bc 89442430               mov dword ptr [rsp + 0x30], eax
+03c0 894c2434               mov dword ptr [rsp + 0x34], ecx
+03c4 89d1                   mov ecx, edx
+03c6 ff1425d0104000         call qword ptr [0x4010d0]
+03cd 4889c1                 mov rcx, rax
+03d0 488d542430             lea rdx, [rsp + 0x30]
+03d5 41b801000000           mov r8d, 1
+03db 4c8d4c2438             lea r9, [rsp + 0x38]
+03e0 488364242000           and qword ptr [rsp + 0x20], 0
+03e6 8364243800             and dword ptr [rsp + 0x38], 0
+03eb 837c243400             cmp dword ptr [rsp + 0x34], 0
+03f0 0f8579ffffff           jne 0x40116f
+03f6 e935ffffff             jmp 0x401130
+
+# Template !
+0823 59                     pop rcx
+0824 58                     pop rax
+0825 0fb7c0                 movzx eax, ax
+0828 890c83                 mov dword ptr [rbx + rax*4], ecx
+
+# Template %
+08a3 59                     pop rcx
+08a4 58                     pop rax
+08a5 09c8                   or eax, ecx
+08a7 50                     push rax
+
+# Template &
+08c3 59                     pop rcx
+08c4 58                     pop rax
+08c5 21c8                   and eax, ecx
+08c7 50                     push rax
+
+# Template (
+0903 90                     nop
+
+# Template )
+0923 e900000000             jmp 0x401728
+
+# Template *
+0943 59                     pop rcx
+0944 58                     pop rax
+0945 0fafc1                 imul eax, ecx
+0948 50                     push rax
+
+# Template +
+0963 59                     pop rcx
+0964 58                     pop rax
+0965 01c8                   add eax, ecx
+0967 50                     push rax
+
+# Template ,
+0983 ffd6                   call rsi
+0985 50                     push rax
+
+# Template -
+09a3 59                     pop rcx
+09a4 58                     pop rax
+09a5 29c8                   sub eax, ecx
+09a7 50                     push rax
+
+# Template .
+09c3 58                     pop rax
+09c4 ffd7                   call rdi
+
+# Template /
+09e3 58                     pop rax
+09e4 c1e808                 shr eax, 8
+09e7 50                     push rax
+
+# Template 0
+0a03 6800000000             push 0
+
+# Template :
+0b43 55                     push rbp
+0b44 31c0                   xor eax, eax
+0b46 b91a000000             mov ecx, 0x1a
+0b4b 50                     push rax
+0b4c e2fd                   loop 0x40194b
+0b4e 488dac2450000000       lea rbp, [rsp + 0x50]
+
+# Template ;
+0b63 58                     pop rax
+0b64 4881c4d0000000         add rsp, 0xd0
+0b6b 5d                     pop rbp
+0b6c c3                     ret
+
+# Template <
+0b83 59                     pop rcx
+0b84 58                     pop rax
+0b85 39c8                   cmp eax, ecx
+0b87 0f92c0                 setb al
+0b8a 0fb6c0                 movzx eax, al
+0b8d 50                     push rax
+
+# Template =
+0ba3 59                     pop rcx
+0ba4 58                     pop rax
+0ba5 39c8                   cmp eax, ecx
+0ba7 0f94c0                 sete al
+0baa 0fb6c0                 movzx eax, al
+0bad 50                     push rax
+
+# Template >
+0bc3 59                     pop rcx
+0bc4 58                     pop rax
+0bc5 39c8                   cmp eax, ecx
+0bc7 0f97c0                 seta al
+0bca 0fb6c0                 movzx eax, al
+0bcd 50                     push rax
+
+# Template ?
+0be3 58                     pop rax
+0be4 0fb7c0                 movzx eax, ax
+0be7 8b0483                 mov eax, dword ptr [rbx + rax*4]
+0bea 50                     push rax
+
+# Template @
+0c03 e800000000             call 0x401a08
+
+# Template A
+0c23 8f4500                 pop qword ptr [rbp]
+
+# Template [
+0f63 58                     pop rax
+0f64 85c0                   test eax, eax
+0f66 0f8400000000           je 0x401d6c
+
+# Template ]
+0fa3 90                     nop
+
+# Template ^
+0fc3 58                     pop rax
+0fc4 41ffd4                 call r12
+
+# Template _
+0fe3 58                     pop rax
+
+# Template a
+1023 ff7500                 push qword ptr [rbp]
+
+# Template |
+1383 58                     pop rax
+1384 85c0                   test eax, eax
+1386 0f8400000000           je 0x40218c
+
+# Template ~
+13c3 58                     pop rax
+13c4 25ff1f0000             and eax, 0x1fff
+13c9 41ffd5                 call r13
+13cc 3d00020000             cmp eax, 0x200
+13d1 7205                   jb 0x4021d8
+13d3 05000e0000             add eax, 0xe00
+13d8 0fb68000004000         movzx eax, byte ptr [rax + 0x400000]
+13df 50                     push rax
+
+# Stage 0 translator
+entry:
+1400 41bd05004300           mov r13d, 0x430005
+1406 4531f6                 xor r14d, r14d
+1409 4531ff                 xor r15d, r15d
+140c bd00004400             mov ebp, 0x440000
+1411 ffd6                   call rsi
+next:
+1413 83f8ff                 cmp eax, -1
+1416 0f84cc020000           je 0x4024e8
+141c 83f820                 cmp eax, 0x20
+141f 0f84bf010000           je 0x4023e4
+1425 83f809                 cmp eax, 9
+1428 0f84b6010000           je 0x4023e4
+142e 83f80a                 cmp eax, 0xa
+1431 0f84ad010000           je 0x4023e4
+1437 83f80d                 cmp eax, 0xd
+143a 0f84a4010000           je 0x4023e4
+1440 4981fd006d4300         cmp r13, 0x436d00
+1447 0f833d030000           jae 0x40258a
+144d 83f83a                 cmp eax, 0x3a
+1450 0f84c9000000           je 0x40231f
+1456 4585ff                 test r15d, r15d
+1459 0f842b030000           je 0x40258a
+145f 83f830                 cmp eax, 0x30
+1462 0f82f5000000           jb 0x40235d
+1468 83f839                 cmp eax, 0x39
+146b 0f865f000000           jbe 0x4022d0
+1471 83f841                 cmp eax, 0x41
+1474 0f82e3000000           jb 0x40235d
+147a 83f85a                 cmp eax, 0x5a
+147d 0f8621000000           jbe 0x4022a4
+1483 83f861                 cmp eax, 0x61
+1486 0f82d1000000           jb 0x40235d
+148c 83f87a                 cmp eax, 0x7a
+148f 0f87c8000000           ja 0x40235d
+1495 83e861                 sub eax, 0x61
+1498 41ffc6                 inc r14d
+149b 66baff75               mov dx, 0x75ff
+149f e911000000             jmp 0x4022b5
+upper:
+14a4 83e841                 sub eax, 0x41
+14a7 4183ee01               sub r14d, 1
+14ab 0f82d9020000           jb 0x40258a
+14b1 66ba8f45               mov dx, 0x458f
+local:
+14b5 6641895500             mov word ptr [r13], dx
+14ba ffc0                   inc eax
+14bc c1e003                 shl eax, 3
+14bf f7d8                   neg eax
+14c1 0480                   add al, 0x80
+14c3 41884502               mov byte ptr [r13 + 2], al
+14c7 4983c503               add r13, 3
+14cb e914010000             jmp 0x4023e4
+number:
+14d0 31d2                   xor edx, edx
+digit:
+14d2 81fa99999919           cmp edx, 0x19999999
+14d8 0f87ac020000           ja 0x40258a
+14de 0f8509000000           jne 0x4022ed
+14e4 83f835                 cmp eax, 0x35
+14e7 0f879d020000           ja 0x40258a
+okdigit:
+14ed 6bd20a                 imul edx, edx, 0xa
+14f0 8d5410d0               lea edx, [rax + rdx - 0x30]
+14f4 52                     push rdx
+14f5 ffd6                   call rsi
+14f7 5a                     pop rdx
+14f8 83f830                 cmp eax, 0x30
+14fb 0f8209000000           jb 0x40230a
+1501 83f839                 cmp eax, 0x39
+1504 0f86c8ffffff           jbe 0x4022d2
+literal:
+150a 41c6450068             mov byte ptr [r13], 0x68
+150f 41895501               mov dword ptr [r13 + 1], edx
+1513 4983c505               add r13, 5
+1517 41ffc6                 inc r14d
+151a e9f4feffff             jmp 0x402213
+def:
+151f 4585ff                 test r15d, r15d
+1522 0f8562020000           jne 0x40258a
+1528 e81b000000             call 0x402348
+152d 833c8300               cmp dword ptr [rbx + rax*4], 0
+1531 0f8553020000           jne 0x40258a
+1537 4189c7                 mov r15d, eax
+153a 44892c83               mov dword ptr [rbx + rax*4], r13d
+153e b83a000000             mov eax, 0x3a
+1543 e91e000000             jmp 0x402366
+name:
+1548 ffd6                   call rsi
+154a 83f861                 cmp eax, 0x61
+154d 0f8237020000           jb 0x40258a
+1553 83f87a                 cmp eax, 0x7a
+1556 0f872e020000           ja 0x40258a
+155c c3                     ret
+symbol:
+155d 83f87f                 cmp eax, 0x7f
+1560 0f8724020000           ja 0x40258a
+copy:
+1566 89c2                   mov edx, eax
+1568 c1e205                 shl edx, 5
+156b 81c200124000           add edx, 0x401200
+1571 0fb60a                 movzx ecx, byte ptr [rdx]
+1574 85c9                   test ecx, ecx
+1576 0f840e020000           je 0x40258a
+157c 440fb64201             movzx r8d, byte ptr [rdx + 1]
+1581 4529c6                 sub r14d, r8d
+1584 0f8200020000           jb 0x40258a
+158a 440fb64202             movzx r8d, byte ptr [rdx + 2]
+158f 4501c6                 add r14d, r8d
+1592 4883c203               add rdx, 3
+byte:
+1596 448a02                 mov r8b, byte ptr [rdx]
+1599 45884500               mov byte ptr [r13], r8b
+159d 49ffc5                 inc r13
+15a0 48ffc2                 inc rdx
+15a3 e2f1                   loop 0x402396
+15a5 83f83b                 cmp eax, 0x3b
+15a8 0f843d000000           je 0x4023eb
+15ae 83f840                 cmp eax, 0x40
+15b1 0f8451000000           je 0x402408
+15b7 83f85b                 cmp eax, 0x5b
+15ba 0f8480000000           je 0x402440
+15c0 83f828                 cmp eax, 0x28
+15c3 0f8470000000           je 0x402439
+15c9 83f87c                 cmp eax, 0x7c
+15cc 0f849f000000           je 0x402471
+15d2 83f85d                 cmp eax, 0x5d
+15d5 0f84e3000000           je 0x4024be
+15db 83f829                 cmp eax, 0x29
+15de 0f84ba000000           je 0x40249e
+skip:
+15e4 ffd6                   call rsi
+15e6 e928feffff             jmp 0x402213
+ret:
+15eb 4585f6                 test r14d, r14d
+15ee 0f8596010000           jne 0x40258a
+15f4 81fd00004400           cmp ebp, 0x440000
+15fa 0f858a010000           jne 0x40258a
+1600 4531ff                 xor r15d, r15d
+1603 e9dcffffff             jmp 0x4023e4
+call:
+1608 e83bffffff             call 0x402348
+160d 4439f8                 cmp eax, r15d
+1610 0f8474010000           je 0x40258a
+1616 8b0483                 mov eax, dword ptr [rbx + rax*4]
+1619 85c0                   test eax, eax
+161b 0f8469010000           je 0x40258a
+rel:
+1621 4983c504               add r13, 4
+1625 4429e8                 sub eax, r13d
+1628 418945fc               mov dword ptr [r13 - 4], eax
+162c 41c6450050             mov byte ptr [r13], 0x50
+1631 49ffc5                 inc r13
+1634 e9abffffff             jmp 0x4023e4
+loop:
+1639 31d2                   xor edx, edx
+163b e905000000             jmp 0x402445
+if:
+1640 ba01000000             mov edx, 1
+open:
+1645 81fd00004500           cmp ebp, 0x450000
+164b 0f8339010000           jae 0x40258a
+1651 895500                 mov dword ptr [rbp], edx
+1654 44897504               mov dword ptr [rbp + 4], r14d
+1658 44896d08               mov dword ptr [rbp + 8], r13d
+165c 4883c510               add rbp, 0x10
+1660 85d2                   test edx, edx
+1662 0f847cffffff           je 0x4023e4
+hole:
+1668 4983c504               add r13, 4
+166c e973ffffff             jmp 0x4023e4
+guard:
+1671 837df000               cmp dword ptr [rbp - 0x10], 0
+1675 0f850f010000           jne 0x40258a
+167b 81fd00004400           cmp ebp, 0x440000
+1681 0f8403010000           je 0x40258a
+1687 443975f4               cmp dword ptr [rbp - 0xc], r14d
+168b 0f85f9000000           jne 0x40258a
+1691 c645f002               mov byte ptr [rbp - 0x10], 2
+1695 44896dfc               mov dword ptr [rbp - 4], r13d
+1699 e9caffffff             jmp 0x402468
+back:
+169e 837df002               cmp dword ptr [rbp - 0x10], 2
+16a2 0f85e2000000           jne 0x40258a
+16a8 8b45f8                 mov eax, dword ptr [rbp - 8]
+16ab 4983c504               add r13, 4
+16af 4429e8                 sub eax, r13d
+16b2 418945fc               mov dword ptr [r13 - 4], eax
+16b6 8b45fc                 mov eax, dword ptr [rbp - 4]
+16b9 e90d000000             jmp 0x4024cb
+close:
+16be 837df001               cmp dword ptr [rbp - 0x10], 1
+16c2 0f85c2000000           jne 0x40258a
+16c8 8b45f8                 mov eax, dword ptr [rbp - 8]
+patch:
+16cb 4883ed10               sub rbp, 0x10
+16cf 44397504               cmp dword ptr [rbp + 4], r14d
+16d3 0f85b1000000           jne 0x40258a
+16d9 4489ea                 mov edx, r13d
+16dc 29c2                   sub edx, eax
+16de 83ea04                 sub edx, 4
+16e1 8910                   mov dword ptr [rax], edx
+16e3 e9fcfeffff             jmp 0x4023e4
+end:
+16e8 4585ff                 test r15d, r15d
+16eb 0f8599000000           jne 0x40258a
+16f1 8b83b4010000           mov eax, dword ptr [rbx + 0x1b4]
+16f7 85c0                   test eax, eax
+16f9 0f848b000000           je 0x40258a
+16ff 2d05004300             sub eax, 0x430005
+1704 894304                 mov dword ptr [rbx + 4], eax
+1707 41bd00000000           mov r13d, 0
+prefix:
+170d 4489e8                 mov eax, r13d
+1710 3dd0020000             cmp eax, 0x2d0
+1715 720c                   jb 0x402523
+1717 3df8020000             cmp eax, 0x2f8
+171c 7305                   jae 0x402523
+171e 2da0000000             sub eax, 0xa0
+1723 3d00020000             cmp eax, 0x200
+1728 7205                   jb 0x40252f
+172a 05000e0000             add eax, 0xe00
+172f 0fb68000004000         movzx eax, byte ptr [rax + 0x400000]
+1736 ffd7                   call rdi
+1738 41ffc5                 inc r13d
+173b 4181fd00140000         cmp r13d, 0x1400
+1742 0f82c5ffffff           jb 0x40250d
+1748 b8e9000000             mov eax, 0xe9
+174d ffd7                   call rdi
+174f 41bd04004200           mov r13d, 0x420004
+disp:
+1755 418b4500               mov eax, dword ptr [r13]
+1759 ffd7                   call rdi
+175b 49ffc5                 inc r13
+175e 4981fd08004200         cmp r13, 0x420008
+1765 0f82eaffffff           jb 0x402555
+176b 41bd05004300           mov r13d, 0x430005
+out:
+1771 418a4500               mov al, byte ptr [r13]
+1775 ffd7                   call rdi
+1777 49ffc5                 inc r13
+177a 4981fd006e4300         cmp r13, 0x436e00
+1781 0f82eaffffff           jb 0x402571
+1787 31c0                   xor eax, eax
+1789 c3                     ret
+bad:
+178a b045                   mov al, 0x45
+178c 41ffd4                 call r12
+178f b030                   mov al, 0x30
+1791 41ffd4                 call r12
+1794 b030                   mov al, 0x30
+1796 41ffd4                 call r12
+1799 b031                   mov al, 0x31
+179b 41ffd4                 call r12
+179e b020                   mov al, 0x20
+17a0 41ffd4                 call r12
+17a3 b069                   mov al, 0x69
+17a5 41ffd4                 call r12
+17a8 b06e                   mov al, 0x6e
+17aa 41ffd4                 call r12
+17ad b076                   mov al, 0x76
+17af 41ffd4                 call r12
+17b2 b061                   mov al, 0x61
+17b4 41ffd4                 call r12
+17b7 b06c                   mov al, 0x6c
+17b9 41ffd4                 call r12
+17bc b069                   mov al, 0x69
+17be 41ffd4                 call r12
+17c1 b064                   mov al, 0x64
+17c3 41ffd4                 call r12
+17c6 b020                   mov al, 0x20
+17c8 41ffd4                 call r12
+17cb b073                   mov al, 0x73
+17cd 41ffd4                 call r12
+17d0 b065                   mov al, 0x65
+17d2 41ffd4                 call r12
+17d5 b065                   mov al, 0x65
+17d7 41ffd4                 call r12
+17da b064                   mov al, 0x64
+17dc 41ffd4                 call r12
+17df b020                   mov al, 0x20
+17e1 41ffd4                 call r12
+17e4 b073                   mov al, 0x73
+17e6 41ffd4                 call r12
+17e9 b06f                   mov al, 0x6f
+17eb 41ffd4                 call r12
+17ee b075                   mov al, 0x75
+17f0 41ffd4                 call r12
+17f3 b072                   mov al, 0x72
+17f5 41ffd4                 call r12
+17f8 b063                   mov al, 0x63
+17fa 41ffd4                 call r12
+17fd b065                   mov al, 0x65
+17ff 41ffd4                 call r12
+1802 b00a                   mov al, 0xa
+1804 41ffd4                 call r12
+1807 4883e4f0               and rsp, 0xfffffffffffffff0
+180b 4883ec20               sub rsp, 0x20
+180f b901000000             mov ecx, 1
+1814 ff1425e8104000         call qword ptr [0x4010e8]

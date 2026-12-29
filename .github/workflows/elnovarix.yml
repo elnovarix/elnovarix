@@ -1,0 +1,19 @@
+name: Elnovarix Windows bootstrap
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - shell: pwsh
+        run: |
+          ./tests/verify.ps1
+          ./tests/cli.ps1
+          ./benchmarks/measure.ps1
