@@ -1,4 +1,4 @@
-# 0001 Â· First target and implementation boundary
+# 0001 · First target and implementation boundary
 
 Accepted for development. The Windows host exposed WSL distributions but Ubuntu startup returned HCS_E_HYPERV_NOT_INSTALLED. No firmware or Windows settings were changed. The subsequent [Linux port](../internals/linux.md) runs its ELF bootstrap and syscall tests on GitHub Actions.
 

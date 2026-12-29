@@ -49,6 +49,6 @@ Read the [ELF and syscall contract](docs/internals/linux.md). The PowerShell dri
 
 ## Ecosystem
 
-[Examples](https://github.com/elnovarix/examples) Ã‚Â· [Editor](https://github.com/elnovarix/vscode-elnovarix) Ã‚Â· [Design proposals](https://github.com/elnovarix/rfcs) Ã‚Â· [GitHub Actions](https://github.com/elnovarix/setup-elnovarix)
+[Examples](https://github.com/elnovarix/examples) · [Editor](https://github.com/elnovarix/vscode-elnovarix) · [Design proposals](https://github.com/elnovarix/rfcs) · [GitHub Actions](https://github.com/elnovarix/setup-elnovarix)
 
 Original software is available under the [MIT license](LICENSE). The emblem and project identity are excluded from this grant.

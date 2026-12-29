@@ -14,6 +14,7 @@ jobs:
           persist-credentials: false
       - shell: pwsh
         run: |
+          ./tests/docs.ps1
           ./tests/verify.ps1
           ./tests/cli.ps1
           ./tests/packages.ps1
