@@ -3,14 +3,23 @@ $ErrorActionPreference = 'Stop'
 $bin = "$PSScriptRoot/bin"
 if ($Command -eq 'version') { 'Elnovarix seed 0.1-dev win-x64'; exit 0 }
 if ($Command -eq 'test') { & "$PSScriptRoot/tests/verify.ps1" -Filter $Source; exit 0 }
-if ($Command -notin 'build','check','run','format' -or !$Source -or !(Test-Path -LiteralPath $Source -PathType Leaf)) {
-    [Console]::Error.WriteLine('Use elnovarix check|run|format FILE, build FILE OUT.exe, test [FILTER], or version')
+if ($Command -notin 'build','check','run','format','lock' -or !$Source -or !(Test-Path -LiteralPath $Source -PathType Leaf)) {
+    [Console]::Error.WriteLine('Use elnovarix check|run|format FILE, build FILE OUT.exe, lock elnovarix.json, test [FILTER], or version')
     exit 2
 }
 . "$PSScriptRoot/tools/process.ps1"
 try {
-    $src = [IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $Source).Path)
-    $isFront = [IO.Path]::GetExtension($Source) -eq '.el'
+    $package = [IO.Path]::GetFileName($Source) -ceq 'elnovarix.json'
+    if ($Command -eq 'lock' -and !$package) { throw 'Expected elnovarix.json' }
+    if ($package) {
+        if ($Command -eq 'format') { throw 'Format each module separately' }
+        . "$PSScriptRoot/tools/packages.ps1"
+        $src = Get-ElnPackage $Source -Update:($Command -eq 'lock')
+        if ($Command -eq 'lock') { exit 0 }
+    } else {
+        $src = [IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $Source).Path)
+    }
+    $isFront = $package -or [IO.Path]::GetExtension($Source) -eq '.el'
     $original = $src
     if ($isFront) {
         $result = Invoke-ElnBinary "$bin/front.exe" $src

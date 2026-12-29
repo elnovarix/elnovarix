@@ -16,6 +16,7 @@ jobs:
         run: |
           ./tests/verify.ps1
           ./tests/cli.ps1
+          ./tests/packages.ps1
           ./benchmarks/measure.ps1
   linux:
     runs-on: ubuntu-24.04

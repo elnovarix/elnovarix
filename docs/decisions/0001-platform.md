@@ -1,6 +1,6 @@
-# 0001 · First target and implementation boundary
+# 0001 Â· First target and implementation boundary
 
-Accepted for development. The Windows host exposed WSL distributions but Ubuntu startup returned HCS_E_HYPERV_NOT_INSTALLED. No firmware or Windows settings were changed. Linux ELF remains a separate port requiring a Linux x86-64 machine or working VM, an ELF writer, syscall adapters, a documented entry ABI and the same conformance run.
+Accepted for development. The Windows host exposed WSL distributions but Ubuntu startup returned HCS_E_HYPERV_NOT_INSTALLED. No firmware or Windows settings were changed. The subsequent [Linux port](../internals/linux.md) runs its ELF bootstrap and syscall tests on GitHub Actions.
 
 Keep compiler, runtime, tools, library sources, conformance and language reference in one change set. Split a component only when it has an independent release cycle, stable interface, explicit maintainer and cross-repository tests. The editor, integration action, example collection, proposal archive and organization profile have independent review cycles.
 

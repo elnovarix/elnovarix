@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "name": "demo",
+  "modules": {
+    "main": { "imports": ["numbers"], "exports": [] },
+    "numbers": { "imports": [], "exports": ["answer"] }
+  }
+}

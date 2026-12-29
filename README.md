@@ -30,7 +30,7 @@ This prints `OK` and a newline. From this directory use Windows x64 and PowerShe
 
 The build command creates a new file and refuses to replace an existing one. The example prints 321. Use `./elnovarix.ps1 version`, `./elnovarix.ps1 test nested`, `./elnovarix.ps1 format examples/count.eln` or `./elnovarix.ps1 check tests/bad.el -Json`. Formatting supports both .el and .eln and writes canonical text to stdout. JSON diagnostics are one object per stderr line. Success returns 0, rejected source 1, driver usage or I/O error 2. Run forwards the program's exit status. Test failures throw. The driver and test harness are optional PowerShell tools.
 
-Read the [tutorial](docs/book/start.md), [language reference](docs/specification/0.1.md), [architecture](docs/internals/compiler.md), [project charter](docs/charter.md), [evidence and roadmap](docs/status.md) and [contribution guide](CONTRIBUTING.md). The language has no package system, general heap, networking or stable ABI. Only execute trusted source.
+Read the [tutorial](docs/book/start.md), [language reference](docs/specification/0.1.md), [architecture](docs/internals/compiler.md), [project charter](docs/charter.md), [evidence and roadmap](docs/status.md) and [contribution guide](CONTRIBUTING.md). The optional Windows driver supports [offline local packages](docs/specification/packages.md). There is no general heap, networking or stable ABI. Only execute trusted source.
 
 ## Linux x86-64
 
@@ -49,6 +49,6 @@ Read the [ELF and syscall contract](docs/internals/linux.md). The PowerShell dri
 
 ## Ecosystem
 
-[Examples](https://github.com/elnovarix/examples) Â· [Editor](https://github.com/elnovarix/vscode-elnovarix) Â· [Design proposals](https://github.com/elnovarix/rfcs) Â· [GitHub Actions](https://github.com/elnovarix/setup-elnovarix)
+[Examples](https://github.com/elnovarix/examples) Ã‚Â· [Editor](https://github.com/elnovarix/vscode-elnovarix) Ã‚Â· [Design proposals](https://github.com/elnovarix/rfcs) Ã‚Â· [GitHub Actions](https://github.com/elnovarix/setup-elnovarix)
 
 Original software is available under the [MIT license](LICENSE). The emblem and project identity are excluded from this grant.
